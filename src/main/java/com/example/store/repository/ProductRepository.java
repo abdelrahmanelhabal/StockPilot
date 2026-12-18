@@ -12,6 +12,6 @@ public interface ProductRepository extends JpaRepository<Product , Long> {
     boolean existsByCategoryId(Long categoryId);
     boolean existsBySupplierId(Long supplierId);
 
-    boolean existsByName(String name);
-    boolean existsByName(String name, Long id);
+    boolean existsByNameIgnoreCase(String name);
+    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
 }
