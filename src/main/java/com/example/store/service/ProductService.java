@@ -2,7 +2,9 @@ package com.example.store.service;
 
 import com.example.store.dto.ProductRequest;
 import com.example.store.dto.ProductResponse;
+import com.example.store.dto.QuantityRequest;
 import com.example.store.exception.DuplicateNameException;
+import com.example.store.exception.InsufficientStockException;
 import com.example.store.exception.NotFoundException;
 import com.example.store.model.Category;
 import com.example.store.model.Product;
@@ -74,6 +76,36 @@ public class ProductService {
             throw new NotFoundException("product with id " + id + " not found");
         }
         repository.deleteById(id);
+    }
+
+    public ProductResponse sell(Long id , QuantityRequest request){
+        Product product = getProduct(id);
+        if(request.quantity() > product.getStock()){
+            throw new InsufficientStockException("cannot sell " + request.quantity() + " of '" + product.getName() + "', only " + product.getStock() + " in stock");
+        }
+        product.setStock(product.getStock() - request.quantity());
+        return toResponse(repository.save(product));
+    }
+
+    public ProductResponse restock(Long id , QuantityRequest request){
+        Product product = getProduct(id);
+        product.setStock(product.getStock() + request.quantity());
+        return toResponse(repository.save(product));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductResponse> findByCategory(Long categoryId){
+        if(categoryRepository.existsById(categoryId)){
+            throw new NotFoundException("category with id " + categoryId + " not found");
+        }
+        return toResponses(repository.findByCategoryId(categoryId));
+    }
+
+    public List<ProductResponse> findBySupplier(Long supplierId){
+        if(!supplierRepository.existsById(supplierId)){
+            throw new NotFoundException("supplier with id " + supplierId + " not found");
+        }
+        return toResponses(repository.findBySupplierId(supplierId));
     }
 
     private Product getProduct(Long id) {
