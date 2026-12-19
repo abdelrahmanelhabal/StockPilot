@@ -35,7 +35,7 @@ public class CategoryService {
 
     public CategoryResponse save(CategoryRequest request){
         if(repository.existsByNameIgnoreCase(request.name())){
-            throw new DuplicateNameException("A category named '" + request.name() + "' already exists");
+            throw new DuplicateNameException("Category" , request.name());
         }
         Category category = new Category(request.name());
         return toResponse(repository.save(category));
@@ -44,7 +44,7 @@ public class CategoryService {
     public CategoryResponse update(Long id , CategoryRequest request){
         Category category = getCategory(id);
         if(!category.getName().equalsIgnoreCase(request.name()) && repository.existsByNameIgnoreCase(request.name())){
-            throw new DuplicateNameException("A category named '" + request.name() + "' already exists");
+            throw new DuplicateNameException("Category",request.name());
         }
         category.setName(request.name());
         return toResponse(repository.save(category));
@@ -52,10 +52,10 @@ public class CategoryService {
 
     public void delete(Long id){
         if(!repository.existsById(id)){
-            throw new NotFoundException("Category with id " + id + " not found");
+            throw new NotFoundException("Category",id);
         }
         if(productRepository.existsByCategoryId(id)){
-            throw new ResourceInUseException("cannot delete Category with " + id + " because products still belong to it") ;
+            throw new ResourceInUseException("Category" , id) ;
         }
         repository.deleteById(id);
     }
@@ -63,7 +63,7 @@ public class CategoryService {
     private Category getCategory(long id){
         Optional<Category> category = repository.findById(id);
         if(category.isEmpty()){
-            throw new NotFoundException("Category with id " + id + " not found") ;
+            throw new NotFoundException("Category",id) ;
         }
         return category.get();
     }

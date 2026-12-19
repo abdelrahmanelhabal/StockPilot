@@ -6,6 +6,7 @@ import com.example.store.dto.QuantityRequest;
 import com.example.store.exception.DuplicateNameException;
 import com.example.store.exception.InsufficientStockException;
 import com.example.store.exception.NotFoundException;
+import com.example.store.exception.PriceChangeTooLargeException;
 import com.example.store.model.Category;
 import com.example.store.model.Product;
 import com.example.store.model.Supplier;
@@ -46,7 +47,7 @@ public class ProductService {
     @Transactional
     public ProductResponse save(ProductRequest request){
         if(repository.existsByNameIgnoreCase(request.name())){
-            throw new DuplicateNameException("A product named '" + request.name() + "' already exists") ;
+            throw new DuplicateNameException("Product" , request.name()) ;
         }
         Category category = getCategory(request.categoryId());
         Supplier supplier = getSupplier(request.supplierId());
@@ -58,10 +59,11 @@ public class ProductService {
     public ProductResponse update(Long id , ProductRequest request){
         Product product = getProduct(id);
         if (repository.existsByNameIgnoreCaseAndIdNot(request.name(), id)) {
-            throw new DuplicateNameException("A product named '" + request.name() + "' already exists");
+            throw new DuplicateNameException("Product" , request.name());
         }
         Category category = getCategory(request.categoryId());
         Supplier supplier = getSupplier(request.supplierId());
+        checkPriceChange(product.getPrice(), request.price());
         product.setName(request.name());
         product.setPrice(request.price());
         product.setStock(request.stock());
@@ -73,7 +75,7 @@ public class ProductService {
     @Transactional
     public void delete(long id){
         if(!repository.existsById(id)){
-            throw new NotFoundException("product with id " + id + " not found");
+            throw new NotFoundException("Product" , id);
         }
         repository.deleteById(id);
     }
@@ -81,7 +83,7 @@ public class ProductService {
     public ProductResponse sell(Long id , QuantityRequest request){
         Product product = getProduct(id);
         if(request.quantity() > product.getStock()){
-            throw new InsufficientStockException("cannot sell " + request.quantity() + " of '" + product.getName() + "', only " + product.getStock() + " in stock");
+            throw new InsufficientStockException(product.getName(), request.quantity(), product.getStock());
         }
         product.setStock(product.getStock() - request.quantity());
         return toResponse(repository.save(product));
@@ -95,15 +97,15 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public List<ProductResponse> findByCategory(Long categoryId){
-        if(categoryRepository.existsById(categoryId)){
-            throw new NotFoundException("category with id " + categoryId + " not found");
+        if(!categoryRepository.existsById(categoryId)){
+            throw new NotFoundException("Category" , categoryId);
         }
         return toResponses(repository.findByCategoryId(categoryId));
     }
 
     public List<ProductResponse> findBySupplier(Long supplierId){
         if(!supplierRepository.existsById(supplierId)){
-            throw new NotFoundException("supplier with id " + supplierId + " not found");
+            throw new NotFoundException("Supplier",supplierId);
         }
         return toResponses(repository.findBySupplierId(supplierId));
     }
@@ -111,7 +113,7 @@ public class ProductService {
     private Product getProduct(Long id) {
         Optional<Product> product = repository.findById(id);
         if (product.isEmpty()) {
-            throw new NotFoundException("product with id " + id + " not found");
+            throw new NotFoundException("Product" , id);
         }
         return product.get();
     }
@@ -120,7 +122,7 @@ public class ProductService {
     private Category getCategory(Long id){
         Optional<Category> category = categoryRepository.findById(id);
         if(category.isEmpty()){
-            throw new NotFoundException("category with id " + id + " not found");
+            throw new NotFoundException("Category" , id);
         }
         return category.get();
     }
@@ -128,9 +130,15 @@ public class ProductService {
     private Supplier getSupplier(Long id){
         Optional<Supplier> supplier = supplierRepository.findById(id);
         if(supplier.isEmpty()){
-            throw new NotFoundException("supplier with id " + id + " not found");
+            throw new NotFoundException("Supplier" , id);
         }
         return supplier.get();
+    }
+
+    private void checkPriceChange(int oldPrice , int newPrice){
+        if (Math.abs((long) newPrice - oldPrice) * 2 > oldPrice) {
+            throw new PriceChangeTooLargeException(oldPrice, newPrice);
+        }
     }
 
     private List<ProductResponse> toResponses(List<Product> products) {

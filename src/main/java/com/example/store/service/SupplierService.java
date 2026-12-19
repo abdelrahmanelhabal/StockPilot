@@ -39,7 +39,7 @@ public class SupplierService {
     @Transactional
     public SupplierResponse save(SupplierRequest request){
         if(repository.existsByNameIgnoreCase(request.name())){
-            throw new DuplicateNameException("A supplier named '" + request.name() + "' already exists");
+            throw new DuplicateNameException("Supplier" , request.name());
         }
         Supplier supplier = new Supplier(request.name() , request.phone() , request.city());
         return toResponse(repository.save(supplier));
@@ -49,7 +49,7 @@ public class SupplierService {
     public SupplierResponse update(Long id , SupplierRequest request){
         Supplier supplier = getSupplier(id);
         if(!supplier.getName().equalsIgnoreCase(request.name()) && repository.existsByNameIgnoreCase(request.name())){
-            throw new DuplicateNameException("A supplier named '" + request.name() + "' already exists");
+            throw new DuplicateNameException("Supplier" , request.name());
         }
         supplier.setCity(request.city());
         supplier.setName(request.name());
@@ -60,10 +60,10 @@ public class SupplierService {
     @Transactional
     public void delete(Long id){
         if(!repository.existsById(id)){
-            throw new NotFoundException("Supplier with id " + id + " not found");
+            throw new NotFoundException("Supplier" , id);
         }
         if(productRepository.existsBySupplierId(id)){
-            throw new ResourceInUseException("cannot delete Supplier with " + id + " because products still belong to it") ;
+            throw new ResourceInUseException("Supplier" , id);
         }
         repository.deleteById(id);
     }
@@ -71,7 +71,7 @@ public class SupplierService {
     private Supplier getSupplier(Long id){
         Optional<Supplier> supplier = repository.findById(id);
         if(supplier.isEmpty()){
-            throw new NotFoundException("Supplier with id " + id + " not found");
+            throw new NotFoundException("Supplier" , id);
         }
         return supplier.get();
     }
