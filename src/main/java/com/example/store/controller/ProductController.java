@@ -26,7 +26,7 @@ public class ProductController {
     }
 
     @GetMapping("/{id}")
-    public ProductResponse findById(Long id){
+    public ProductResponse findById(@PathVariable Long id){
         return service.findById(id);
     }
 
